@@ -5,7 +5,7 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +18,18 @@ jobs:
       - name: Install Buildozer
         run: pip install buildozer cython virtualenv
       - name: Build APK
-        run: buildozer android debug
+        run: |
+          buildozer android debug || true
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          SM=$(find $SDK -name sdkmanager -type f | head -1)
+          echo "sdkmanager: $SM"
+          yes | $SM --sdk_root=$SDK --licenses || true
+          $SM --sdk_root=$SDK "build-tools;34.0.0"
+          for d in $SDK/build-tools/*; do
+            if [ "$(basename $d)" != "34.0.0" ]; then rm -rf "$d"; fi
+          done
+          ls $SDK/build-tools
+          buildozer android debug
       - uses: actions/upload-artifact@v4
         with:
           name: TagRush-apk
