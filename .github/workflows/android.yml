@@ -17,20 +17,35 @@ jobs:
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake
       - name: Install Buildozer
         run: pip install buildozer cython virtualenv
-      - name: Build APK
+      - name: First build (downloads Android SDK)
+        run: buildozer android debug 2>&1 | tee build1.log || true
+      - name: Fix build-tools (aidl)
         run: |
-          buildozer android debug || true
           SDK=$HOME/.buildozer/android/platform/android-sdk
           SM=$(find $SDK -name sdkmanager -type f | head -1)
           echo "sdkmanager: $SM"
-          yes | $SM --sdk_root=$SDK --licenses || true
-          $SM --sdk_root=$SDK "build-tools;34.0.0"
+          yes | $SM --sdk_root=$SDK --licenses > /dev/null || true
+          $SM --sdk_root=$SDK "build-tools;34.0.0" || true
           for d in $SDK/build-tools/*; do
             if [ "$(basename $d)" != "34.0.0" ]; then rm -rf "$d"; fi
           done
           ls $SDK/build-tools
-          buildozer android debug
+      - name: Second build
+        run: |
+          set -o pipefail
+          buildozer android debug 2>&1 | tee build2.log
+      - name: Show errors
+        if: failure()
+        run: |
+          echo "===== LAST 60 LINES OF BUILD 2 ====="
+          tail -n 60 build2.log || true
+          echo "===== LAST 40 LINES OF BUILD 1 ====="
+          tail -n 40 build1.log || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: TagRush-apk
-          path: bin/*.apk
+          name: TagRush-logs-and-apk
+          path: |
+            bin/*.apk
+            build1.log
+            build2.log
