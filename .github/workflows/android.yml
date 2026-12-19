@@ -17,8 +17,11 @@ jobs:
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
       - name: Install Buildozer
         run: pip install buildozer cython virtualenv
-      - name: Pin Python 3.11 for the Android build
-        run: sed -i 's/^requirements = .*/requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0/' buildozer.spec
+      - name: Pin Python 3.11 and NDK 25b for the Android build
+        run: |
+          sed -i 's/^requirements = .*/requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0/' buildozer.spec
+          sed -i '/^\[app\]/a android.ndk = 25b' buildozer.spec
+          sed -i '/^\[app\]/a android.ndk_api = 24' buildozer.spec
       - name: First run (downloads SDK and NDK, is allowed to fail)
         run: buildozer android debug 2>&1 | tee build1.log || true
       - name: Install good build-tools and stop Buildozer from updating
@@ -42,7 +45,7 @@ jobs:
         if: failure()
         run: |
           echo "===== ERROR LINES ====="
-          grep -n -E "error:|Error:|FAILED|not found|Traceback|ErrorReturnCode|undefined" build2.log | grep -v "Compiling" | grep -v "install -c" | grep -v "^[0-9]*:#     " | tail -25 || true
+          grep -n -E " error:|Error:|FAILED|Traceback|ErrorReturnCode" build2.log | grep -v "Compiling" | grep -v "install -c" | cut -c1-300 | tail -20 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
