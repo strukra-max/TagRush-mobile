@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -14,7 +14,7 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
       - name: Install Buildozer
         run: pip install buildozer cython virtualenv
       - name: Pin Python 3.11 for the Android build
@@ -42,9 +42,7 @@ jobs:
         if: failure()
         run: |
           echo "===== ERROR LINES ====="
-          grep -n -i -E "error|failed|not found|traceback|exception" build2.log | grep -v "^[0-9]*:#     " | grep -v "Compiling" | grep -v "install -c" | tail -30 || true
-          echo "===== LAST 40 LINES ====="
-          grep -v "^#     " build2.log | tail -n 40 || true
+          grep -n -E "error:|Error:|FAILED|not found|Traceback|ErrorReturnCode|undefined" build2.log | grep -v "Compiling" | grep -v "install -c" | grep -v "^[0-9]*:#     " | tail -25 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
